@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Revisión Bibliográfica · Biblioteca PUCV</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap');
+
+  :root {
+    --navy:  #002D5C;
+    --navy2: #003F7F;
+    --gold:  #C9A84C;
+    --gold2: #E8C97A;
+    --white: #FFFFFF;
+    --bg:    #F5F6F8;
+    --card:  #FFFFFF;
+    --bord:  #DDE1E9;
+    --text:  #1A2236;
+    --muted: #6B7A99;
+    --green: #1A7F4B;
+    --red:   #C0392B;
+    --amber: #B45309;
+    --ok-bg: #ECFDF5; --ok-bord: #6EE7B7;
+    --wa-bg: #FFFBEB; --wa-bord: #FCD34D;
+    --er-bg: #FEF2F2; --er-bord: #FCA5A5;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  header { background: var(--navy); position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 16px rgba(0,0,0,.25); }
+  .hdr { max-width: 1100px; margin: 0 auto; padding: 18px 32px; display: flex; align-items: center; gap: 18px; }
+  .hdr-logo { width: 42px; height: 42px; background: var(--gold); border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .hdr-logo svg { width: 22px; height: 22px; }
+  .hdr-title h1 { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 700; color: #fff; line-height: 1.2; }
+  .hdr-title p  { font-size: .73rem; color: var(--gold2); margin-top: 2px; letter-spacing: .04em; }
+  .hdr-badge { margin-left: auto; background: rgba(201,168,76,.18); border: 1px solid rgba(201,168,76,.4); color: var(--gold2); font-size: .68rem; font-family: 'DM Mono', monospace; padding: 4px 10px; border-radius: 20px; letter-spacing: .06em; }
+
+  /* MAIN */
+  main { max-width: 1100px; margin: 0 auto; padding: 32px 32px 60px; }
+
+  /* STEP CARDS */
+  .steps { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .step-card { background: var(--card); border: 1.5px solid var(--bord); border-radius: 14px; padding: 22px; transition: border-color .2s, box-shadow .2s; }
+  .step-card.active { border-color: var(--navy2); box-shadow: 0 4px 20px rgba(0,45,92,.1); }
+  .step-card.done   { border-color: var(--green); }
+  .step-num { width: 28px; height: 28px; border-radius: 50%; background: var(--navy); color: #fff; font-size: .78rem; font-weight: 600; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+  .step-card.done .step-num { background: var(--green); }
+  .step-card h2 { font-size: .9rem; font-weight: 600; color: var(--navy); margin-bottom: 5px; }
+  .step-card p  { font-size: .78rem; color: var(--muted); line-height: 1.5; margin-bottom: 12px; }
+
+  /* DROPZONES */
+  .dropzone { border: 2px dashed var(--bord); border-radius: 10px; padding: 16px; text-align: center; cursor: pointer; transition: border-color .2s, background .2s; background: var(--bg); position: relative; }
+  .dropzone:hover, .dropzone.drag-over { border-color: var(--navy2); background: #EEF2FA; }
+  .dropzone.loaded { border-color: var(--green); background: var(--ok-bg); }
+  .dropzone input  { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .dz-icon  { font-size: 1.5rem; margin-bottom: 5px; }
+  .dz-label { font-size: .76rem; color: var(--muted); font-weight: 500; }
+  .dropzone.loaded .dz-label { color: var(--green); font-weight: 600; }
+  .dz-name  { font-family: 'DM Mono', monospace; font-size: .7rem; color: var(--green); margin-top: 4px; word-break: break-all; }
+
+  /* BUTTON RUN */
+  .btn-run { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 15px; background: var(--navy); color: #fff; border: none; border-radius: 12px; font-family: 'DM Sans', sans-serif; font-size: .95rem; font-weight: 600; cursor: pointer; transition: background .2s, transform .1s; margin-bottom: 24px; }
+  .btn-run:hover:not(:disabled) { background: var(--navy2); transform: translateY(-1px); }
+  .btn-run:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+  .spinner { width: 17px; height: 17px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; display: none; }
+  .btn-run.loading .spinner { display: block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ALERTS */
+  .alert { border-radius: 10px; padding: 13px 16px; font-size: .8rem; line-height: 1.6; margin-bottom: 14px; display: none; }
+  .alert.show { display: block; }
+  .alert strong { font-weight: 600; display: block; margin-bottom: 3px; }
+  .alert ul { padding-left: 16px; margin-top: 5px; }
+  .alert ul li { margin-bottom: 2px; }
+  .a-warn { background: var(--wa-bg); border: 1px solid var(--wa-bord); color: var(--amber); }
+  .a-err  { background: var(--er-bg); border: 1px solid var(--er-bord); color: var(--red); }
+  .a-ok   { background: var(--ok-bg); border: 1px solid var(--ok-bord); color: var(--green); }
+
+  /* RESULTS */
+  #results { display: none; }
+  #results.show { display: block; }
+
+  .res-hdr { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
+  .res-hdr h2 { font-family: 'Playfair Display', serif; font-size: 1.25rem; color: var(--navy); }
+  .res-meta { font-size: .75rem; color: var(--muted); font-family: 'DM Mono', monospace; }
+
+  /* KPI GRID */
+  .kpi-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 24px; }
+  .kpi { background: var(--card); border: 1.5px solid var(--bord); border-radius: 12px; padding: 16px 18px; position: relative; overflow: hidden; }
+  .kpi::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--gold); }
+  .kpi.kpi-en::before { background: #6366F1; }
+  .kpi-val { font-family: 'Playfair Display', serif; font-size: 1.9rem; font-weight: 700; color: var(--navy); line-height: 1; margin-bottom: 5px; }
+  .kpi-lbl { font-size: .7rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .05em; }
+  .kpi-sub { font-size: .68rem; color: var(--muted); margin-top: 3px; font-family: 'DM Mono', monospace; }
+  .kpi-en .kpi-val { color: #4338CA; }
+
+  /* SECTION LABEL */
+  .sec-lbl { font-size: .68rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; margin: 22px 0 10px; display: flex; align-items: center; gap: 8px; }
+  .sec-lbl::after { content: ''; flex: 1; height: 1px; background: var(--bord); }
+
+  /* TABLE CARD */
+  .tbl-card { background: var(--card); border: 1.5px solid var(--bord); border-radius: 14px; overflow: hidden; margin-bottom: 18px; }
+  .tbl-hdr  { background: var(--navy); color: #fff; padding: 12px 18px; font-size: .82rem; font-weight: 600; letter-spacing: .04em; }
+  .tbl-hdr span { color: var(--gold2); }
+
+  table { width: 100%; border-collapse: collapse; font-size: .8rem; }
+  thead th { background: #F0F3FA; color: var(--navy); font-weight: 600; padding: 9px 14px; text-align: center; border-bottom: 2px solid var(--bord); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+  thead th:first-child { text-align: left; }
+  tbody tr { border-bottom: 1px solid #F0F3FA; transition: background .15s; }
+  tbody tr:hover { background: #F8F9FC; }
+  tbody tr.tot-row { background: #EEF2FA; font-weight: 700; border-top: 2px solid var(--bord); }
+  tbody td { padding: 9px 14px; text-align: center; }
+  tbody td:first-child { text-align: left; font-weight: 500; }
+  .zero { color: #C0C8DB; }
+  .hi   { color: var(--navy); font-weight: 700; }
+
+  /* SMALL SUMMARY TABLE */
+  .sum-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; }
+  .sum-tbl { border-collapse: collapse; width: 100%; font-size: .8rem; }
+  .sum-tbl th { background: var(--navy); color: #fff; padding: 8px 14px; font-size: .72rem; font-weight: 600; text-align: center; }
+  .sum-tbl th:first-child { text-align: left; }
+  .sum-tbl td { padding: 8px 14px; text-align: center; border-bottom: 1px solid #F0F3FA; }
+  .sum-tbl td:first-child { text-align: left; font-weight: 500; color: var(--navy); background: #F8F9FC; }
+  .sum-tbl tr:last-child td { font-weight: 700; background: #EEF2FA; border-top: 2px solid var(--bord); }
+
+  /* DUPLICADOS */
+  .dup-card { background: var(--wa-bg); border: 1.5px solid var(--wa-bord); border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; }
+  .dup-card h3 { font-size: .82rem; font-weight: 600; color: var(--amber); margin-bottom: 8px; }
+  .dup-list { list-style: none; display: flex; flex-direction: column; gap: 5px; }
+  .dup-list li { background: #fff; border-radius: 6px; padding: 7px 11px; font-size: .72rem; font-family: 'DM Mono', monospace; border-left: 3px solid var(--amber); color: var(--text); }
+  .dup-badge { display: inline-block; background: var(--amber); color: #fff; font-size: .62rem; padding: 1px 6px; border-radius: 10px; margin-right: 5px; font-family: 'DM Sans', sans-serif; font-weight: 600; }
+  .no-dup { background: var(--ok-bg); border: 1.5px solid var(--ok-bord); border-radius: 12px; padding: 12px 16px; margin-bottom: 18px; font-size: .8rem; color: var(--green); font-weight: 500; }
+
+  /* ENGLISH BAR */
+  .en-card { background: var(--card); border: 1.5px solid var(--bord); border-radius: 12px; padding: 18px 20px; margin-bottom: 18px; }
+  .en-card h3 { font-size: .82rem; font-weight: 600; color: var(--navy); margin-bottom: 12px; }
+  .en-bar-wrap { display: flex; align-items: center; gap: 12px; }
+  .en-bar-bg { flex: 1; height: 14px; background: #E8F5E9; border-radius: 7px; overflow: hidden; }
+  .en-bar-fill { height: 100%; background: #6366F1; border-radius: 7px; transition: width .6s ease; }
+  .es-bar-fill { height: 100%; background: var(--navy); border-radius: 7px; transition: width .6s ease; }
+  .en-pct { font-family: 'DM Mono', monospace; font-size: .78rem; font-weight: 600; color: #4338CA; min-width: 44px; }
+  .es-pct { font-family: 'DM Mono', monospace; font-size: .78rem; font-weight: 600; color: var(--navy); min-width: 44px; text-align: right; }
+  .en-note { font-size: .7rem; color: var(--muted); margin-top: 8px; font-style: italic; }
+  .en-labels { display: flex; justify-content: space-between; font-size: .7rem; color: var(--muted); margin-top: 6px; }
+
+  /* DOWNLOAD */
+  .btn-dl { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; padding: 14px; background: var(--green); color: #fff; border: none; border-radius: 12px; font-family: 'DM Sans', sans-serif; font-size: .92rem; font-weight: 600; cursor: pointer; transition: background .2s, transform .1s; margin-top: 6px; }
+  .btn-dl:hover { background: #156940; transform: translateY(-1px); }
+
+  /* TOGGLE */
+  .dedup-toggle { display: flex; align-items: center; gap: 14px; background: var(--card); border: 1.5px solid var(--bord); border-radius: 12px; padding: 14px 18px; margin-bottom: 16px; }
+  .toggle-wrap { position: relative; width: 44px; height: 24px; flex-shrink: 0; }
+  .toggle-wrap input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider { position: absolute; inset: 0; background: #C0C8DB; border-radius: 24px; cursor: pointer; transition: background .2s; }
+  .toggle-slider::before { content: ''; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: transform .2s; }
+  .toggle-wrap input:checked + .toggle-slider { background: var(--navy); }
+  .toggle-wrap input:checked + .toggle-slider::before { transform: translateX(20px); }
+  .toggle-info { flex: 1; }
+  .toggle-lbl  { font-size: .85rem; font-weight: 600; color: var(--navy); display: block; }
+  .toggle-desc { font-size: .74rem; color: var(--muted); margin-top: 2px; display: block; }
+
+  /* REVISIÓN DE CALIDAD */
+  .rev-card { background: var(--card); border: 1.5px solid #FCD34D; border-radius: 14px; overflow: hidden; margin-bottom: 20px; }
+  .rev-hdr  { background: #FFFBEB; padding: 13px 18px; font-size: .85rem; font-weight: 600; color: var(--amber); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #FCD34D; }
+  .rev-badge { font-family: 'DM Mono', monospace; font-size: .72rem; padding: 3px 10px; border-radius: 20px; font-weight: 600; }
+  .rev-badge.ok   { background: var(--ok-bg);  color: var(--green); border: 1px solid var(--ok-bord); }
+  .rev-badge.warn { background: var(--wa-bg);  color: var(--amber);  border: 1px solid var(--wa-bord); }
+  .rev-body-inner { padding: 14px 18px; }
+  .rev-ok-msg  { font-size: .82rem; color: var(--green); padding: 14px 18px; }
+  .rev-grupo   { margin-bottom: 16px; }
+  .rev-grupo h4 { font-size: .78rem; font-weight: 600; color: var(--amber); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .rev-grupo h4 .cnt { background: var(--amber); color: #fff; font-size: .65rem; padding: 1px 7px; border-radius: 10px; }
+  .rev-item { background: #FFFBEB; border-left: 3px solid #FCD34D; border-radius: 0 6px 6px 0; padding: 7px 11px; margin-bottom: 5px; font-size: .72rem; font-family: 'DM Mono', monospace; color: var(--text); }
+  .rev-item .rev-tipo { display: inline-block; background: var(--amber); color: #fff; font-size: .6rem; padding: 1px 5px; border-radius: 8px; margin-right: 5px; font-family: 'DM Sans', sans-serif; font-weight: 600; }
+  .rev-item .rev-mark { background: #FEF08A; padding: 0 2px; border-radius: 2px; }
+  .rev-actions { padding: 14px 18px; background: #FFFBEB; border-top: 1px solid #FCD34D; display: flex; gap: 10px; align-items: center; }
+  .btn-fix      { padding: 9px 18px; background: var(--navy); color: #fff; border: none; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: .82rem; font-weight: 600; cursor: pointer; transition: background .2s; }
+  .btn-fix:hover { background: var(--navy2); }
+  .btn-fix-skip { padding: 9px 14px; background: transparent; color: var(--muted); border: 1px solid var(--bord); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: .82rem; cursor: pointer; transition: background .2s; }
+  .btn-fix-skip:hover { background: var(--bg); }
+
+  @media (max-width: 700px) {
+    .steps, .kpi-grid, .sum-grid { grid-template-columns: 1fr; }
+    main { padding: 18px 14px 40px; }
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hdr">
+    <div class="hdr-logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#002D5C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+      </svg>
+    </div>
+    <div class="hdr-title">
+      <h1>Revisión Bibliográfica · Biblioteca PUCV</h1>
+      <p>Procesamiento automático de planillas de referencias · MBA 2025–2026</p>
+    </div>
+    <div class="hdr-badge">v3.0</div>
+  </div>
+</header>
+
+<main>
+
+  <div class="steps">
+    <div class="step-card active" id="card1">
+      <div class="step-num">1</div>
+      <h2>Planilla de referencias</h2>
+      <p>Archivo .xlsx con las referencias. Acepta dos formatos: <strong>una hoja</strong> con columnas A–G, o <strong>dos hojas</strong> (Obli / Compl) con columnas: Referencias, UA, OUA, Online, Artículos, OBS.</p>
+      <div class="dropzone" id="dz1">
+        <input type="file" accept=".xlsx" onchange="cargarArchivo(event,'planilla')">
+        <div class="dz-icon">📋</div>
+        <div class="dz-label">Arrastra el archivo o haz clic aquí</div>
+        <div class="dz-name" id="nm1"></div>
+      </div>
+    </div>
+    <div class="step-card" id="card2">
+      <div class="step-num">2</div>
+      <h2>Plantilla de tabla</h2>
+      <p>Archivo .xlsx vacío con la estructura de la tabla a completar.</p>
+      <div class="dropzone" id="dz2">
+        <input type="file" accept=".xlsx" onchange="cargarArchivo(event,'tabla')">
+        <div class="dz-icon">📊</div>
+        <div class="dz-label">Arrastra el archivo o haz clic aquí</div>
+        <div class="dz-name" id="nm2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REVISIÓN DE CALIDAD -->
+  <div id="revCard" style="display:none" class="rev-card">
+    <div class="rev-hdr">
+      <span>🔍 Revisión de calidad de datos</span>
+      <span id="revBadge" class="rev-badge"></span>
+    </div>
+    <div id="revBody"></div>
+    <div id="revActions" style="display:none">
+      <button class="btn-fix" onclick="autocorregir()">✨ Auto-corregir y continuar</button>
+      <button class="btn-fix-skip" onclick="saltarRevision()">Continuar sin corregir</button>
+    </div>
+  </div>
+
+  <div class="dedup-toggle">
+    <label class="toggle-wrap">
+      <input type="checkbox" id="dedupCheck" checked onchange="toggleDedup()">
+      <span class="toggle-slider"></span>
+    </label>
+    <div class="toggle-info">
+      <span class="toggle-lbl" id="dedupLbl">Eliminar referencias duplicadas</span>
+      <span class="toggle-desc" id="dedupDesc">Si el mismo título aparece más de una vez, se conserva solo la primera aparición</span>
+    </div>
+  </div>
+
+  <button class="btn-run" id="btnRun" onclick="procesar()" disabled>
+    <div class="spinner"></div>
+    <span>⚙ Procesar y generar tabla</span>
+  </button>
+
+  <div class="alert a-err"  id="aErr"></div>
+  <div class="alert a-warn" id="aWarn"></div>
+  <div class="alert a-ok"   id="aOk"></div>
+
+  <!-- RESULTADOS -->
+  <div id="results">
+
+    <div class="res-hdr">
+      <h2>Resultados del procesamiento</h2>
+      <div class="res-meta" id="resMeta"></div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-val" id="kTotal">—</div>
+        <div class="kpi-lbl">Referencias únicas</div>
+        <div class="kpi-sub" id="kDup"></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val" id="kDisp">—</div>
+        <div class="kpi-lbl">Disponibles</div>
+        <div class="kpi-sub" id="kNDisp"></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val" id="kLib">—</div>
+        <div class="kpi-lbl">Libros</div>
+        <div class="kpi-sub" id="kLibO"></div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-val" id="kArt">—</div>
+        <div class="kpi-lbl">Artículos</div>
+        <div class="kpi-sub" id="kArtA"></div>
+      </div>
+      <div class="kpi kpi-en">
+        <div class="kpi-val" id="kEnPct">—</div>
+        <div class="kpi-lbl">En inglés (aprox.)</div>
+        <div class="kpi-sub" id="kEnN"></div>
+      </div>
+    </div>
+
+    <!-- DUPLICADOS -->
+    <div class="sec-lbl">Deduplicación</div>
+    <div id="dupSection"></div>
+
+    <!-- IDIOMA -->
+    <div class="sec-lbl">Idioma de las referencias</div>
+    <div class="en-card">
+      <h3>Distribución por idioma (detección automática por heurística)</h3>
+      <div class="en-bar-wrap">
+        <span style="font-size:.72rem;color:var(--muted);min-width:60px">Español</span>
+        <div class="en-bar-bg" style="background:#EEF2FA">
+          <div class="es-bar-fill" id="esBar" style="width:0%"></div>
+        </div>
+        <span class="es-pct" id="esPct">—</span>
+      </div>
+      <div class="en-bar-wrap" style="margin-top:8px">
+        <span style="font-size:.72rem;color:var(--muted);min-width:60px">Inglés</span>
+        <div class="en-bar-bg">
+          <div class="en-bar-fill" id="enBar" style="width:0%"></div>
+        </div>
+        <span class="en-pct" id="enPct">—</span>
+      </div>
+      <p class="en-note" id="enNote"></p>
+    </div>
+
+    <!-- TABLA PRINCIPAL -->
+    <div class="sec-lbl">Tabla de disponibilidad bibliográfica</div>
+    <div class="tbl-card">
+      <div class="tbl-hdr">Resumen por tipo de bibliografía <span>· cols. D–N escritas en el archivo de salida</span></div>
+      <table>
+        <thead>
+          <tr>
+            <th style="min-width:130px">Tipo</th>
+            <th>Títulos</th>
+            <th>En UA</th>
+            <th>En OUA</th>
+            <th>Lib. online</th>
+            <th>Lib. Ac.Abierto</th>
+            <th>Lib. Suscripción</th>
+            <th>Lib. Pago</th>
+            <th>Artículos</th>
+            <th>Art. Ac.Abierto</th>
+            <th>Art. Suscripción</th>
+            <th>Art. Pago</th>
+          </tr>
+        </thead>
+        <tbody id="tblBody"></tbody>
+      </table>
+    </div>
+
+    <!-- TABLA PEQUEÑA: SOLICITADOS / DISPONIBLES / NO DISPONIBLES -->
+    <div class="sec-lbl">Resumen de disponibilidad</div>
+    <div class="sum-grid">
+      <div class="tbl-card">
+        <div class="tbl-hdr">Títulos solicitados / disponibles <span>· tabla inferior del archivo</span></div>
+        <table class="sum-tbl" id="sumTable">
+          <thead>
+            <tr>
+              <th></th>
+              <th>Libros</th>
+              <th>Artículos</th>
+              <th>Totales</th>
+            </tr>
+          </thead>
+          <tbody id="sumBody"></tbody>
+        </table>
+      </div>
+      <div class="tbl-card">
+        <div class="tbl-hdr">Totales por tipo de acceso <span>· libros y artículos online</span></div>
+        <table class="sum-tbl">
+          <thead><tr><th>Acceso</th><th>Libros</th><th>Artículos</th><th>Total</th></tr></thead>
+          <tbody id="accesoBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <button class="btn-dl" onclick="descargar()">⬇ Descargar Tabla completada (.xlsx)</button>
+
+  </div><!-- /results -->
+</main>
+
+<script>
+// ─── Estado ─────────────────────────────────────────────────────
+const S = { planilla: null, tablaAB: null, wbFinal: null, stats: null, _registrosLimpios: null };
+
+// ─── Carga de archivos ───────────────────────────────────────────
+function cargarArchivo(e, tipo) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const ab = ev.target.result;
+    const wb = XLSX.read(ab, { type: 'array' });
+    if (tipo === 'planilla') {
+      S.planilla = wb;
+      S._registrosLimpios = null; // reset al cargar nueva planilla
+      document.getElementById('nm1').textContent = file.name;
+      setCard('dz1','card1','nm1');
+      // Disparar revisión de calidad automáticamente
+      setTimeout(() => {
+        try {
+          const fmt = detectarFormato(wb);
+          const { registros } = fmt === 'dos_hojas'
+            ? leerFormatoDosHojas(wb) : leerFormatoUnaHoja(wb);
+          const problemas = revisarPlanilla(registros);
+          mostrarRevision(problemas);
+        } catch(e) { /* silenciar errores de formato en carga parcial */ }
+      }, 200);
+    } else {
+      S.tablaAB = ab;
+      document.getElementById('nm2').textContent = file.name;
+      setCard('dz2','card2','nm2');
+    }
+    document.getElementById('btnRun').disabled = !(S.planilla && S.tablaAB);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function setCard(dzId, cardId, nmId) {
+  document.getElementById(dzId).classList.add('loaded');
+  document.getElementById(dzId).querySelector('.dz-label').textContent = 'Archivo cargado ✓';
+  document.getElementById(cardId).classList.remove('active');
+  document.getElementById(cardId).classList.add('done');
+}
+
+// Drag & drop
+['dz1','dz2'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('dragover',  e => { e.preventDefault(); el.classList.add('drag-over'); });
+  el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+  el.addEventListener('drop', e => {
+    e.preventDefault(); el.classList.remove('drag-over');
+    const tipo = id === 'dz1' ? 'planilla' : 'tabla';
+    const inp  = el.querySelector('input');
+    const dt   = new DataTransfer(); dt.items.add(e.dataTransfer.files[0]);
+    inp.files  = dt.files;
+    cargarArchivo({ target: inp }, tipo);
+  });
+});
+
+// ─── Detección de idioma ─────────────────────────────────────────
+const EN_PUB = [
+  'wiley','oxford university press','cambridge university press','harvard university press',
+  'mit press','springer','elsevier','academic press','routledge','taylor & francis',
+  'prentice hall','pearson education limited','mcgraw-hill education','kogan page',
+  'west academic','princeton university press','yale university press','johns hopkins',
+  'sinauer','saunders','lippincott','blackwell','addison-wesley','w.h. freeman',
+  'cengage learning australia','palgrave macmillan','sage publications',
+  'american mathematical society','addison wesley','birkhauser',
+  'dover publications','dover books','mcgraw-hill','interscience','siam',
+  'chapman and hall','allyn and bacon','graduate texts in mathematics',
+  'undergraduate texts in mathematics','graduate studies in mathematics',
+];
+
+const EN_W = new Set([
+  'the','and','for','with','from','that','this','are','was','were','been',
+  'have','has','will','would','could','should','they','their','which','when',
+  'into','than','through','between','after','before','without','while','both',
+  'each','such','only','also','more','other','some','same','then',
+  'using','based','applied','review','approach','revised','updated','advanced',
+  'learning','understanding','building','designing','creating','solving','thinking',
+  'handbook','textbook','coursebook','workbook','sourcebook','overview','benchmark',
+  'outcome','output','input','stakeholder','breakthrough','fieldwork','feedback',
+  'introduction','lecture','lectures','course','second','third','edition',
+  'volume','series','graduate','undergraduate','elementary','modern','topics',
+  'theory','theories','principles','methods','applications','foundations',
+  'topology','manifold','manifolds','algebra','analysis','measure','probability',
+  'integral','differential','functional','homological','algebraic','geometric',
+  'analytic','stochastic','regression','clustering','classifier','eigenvalue',
+  'eigenvector','calculus','hilbert','sobolev','galois','banach','cauchy',
+  'riemann','lebesgue','fourier','dirichlet','counterexamples','working',
+  'machine','deep','neural','network','blockchain','agile','scrum','lean',
+  'software','hardware','firmware','middleware','backend','frontend','dataset',
+  'pipeline','cluster','kernel','thread','runtime','supply','chain','governance',
+  'compliance','hedging','leverage','derivatives','mergers','acquisitions',
+  'coaching','mentoring','networking','branding','pricing','forecasting',
+  'sustainability','accountability','transparency','scalability','biodiversity',
+  'ecosystem','habitat','wildlife','taxonomy','phylogeny','morphology','genomics',
+  'proteomics','metabolomics','transcriptomics','bioinformatics',
+]);
+
+const ES_W = new Set([
+  'de','la','el','y','en','una','los','las','del','para','con','por',
+  'que','su','al','un','se','es','lo','le','más','también','como','pero',
+  'sobre','entre','sin','ya','si','nos','les','fue','ser','están','son',
+  'era','han','hay','sus','hacia','desde','hasta','según','mediante',
+  'aquí','esto','esta','este','estos','estas','aquel','cuya','cuyo',
+  'gestión','dirección','administración','estrategia','estratégica','empresarial',
+  'económica','política','evaluación','comunicación','organización','negocios',
+  'empresa','enfoque','análisis','creación','modelo','proceso','sistema','método',
+  'investigación','metodología','aplicación','desarrollo','implementación',
+  'planificación','elaboración','funcionamiento','rendimiento','comportamiento',
+  'biología','química','física','matemáticas','cálculo','estadística','ecología',
+  'microbiología','anatomía','fisiología','bioquímica','genética','botánica',
+  'zoología','embriología','inmunología','epidemiología','parasitología',
+  'derecho','sociología','psicología','filosofía','historia','geografía',
+  'contabilidad','finanzas','mercadeo','liderazgo','habilidades','competencias',
+  'topología','álgebra','análisis','cálculo','funciones','variedades',
+  'monografías','diferenciables','probabilidad','geometría','espacios',
+  'educación','matemática','matemáticas','científico',
+]);
+
+function esIngles(texto) {
+  const t = String(texto).toLowerCase();
+  if (EN_PUB.some(p => t.includes(p))) return true;
+  const words = (t.match(/[a-záéíóúñü]{4,}/g) || []);
+  let enScore = 0, esScore = 0;
+  words.forEach(w => {
+    if (EN_W.has(w)) enScore += 2;
+    if (ES_W.has(w)) esScore += 2;
+    if (/ing$|tion$|ness$|ship$|ment$|ful$|less$|ible$|able$/.test(w) &&
+        !/ción$|sión$/.test(w)) enScore += 1;
+    if (/ción$|sión$|ismo$|ista$|idad$|anza$|mente$/.test(w)) esScore += 1;
+  });
+  if (/["“”]/.test(texto)) enScore += 1;
+  // Si ninguna señal en ningún idioma, asumir inglés (mayoría de refs académicas lo son)
+  if (enScore === 0 && esScore === 0) return true;
+  return enScore >= esScore;
+}
+
+// ─── Acceso tipo ─────────────────────────────────────────────────
+function acceso(g) {
+  if (!g) return 'none';
+  const s = String(g).trim().toLowerCase();
+  if (s.includes('abierto'))                         return 'acceso_abierto';
+  if (s.includes('suscripci') || s.includes('pucv')) return 'suscripcion';
+  if (s.includes('pago'))                            return 'pago';
+  return 'otro';
+}
+
+// ─── Procesar ────────────────────────────────────────────────────
+function procesar() {
+  const btn = document.getElementById('btnRun');
+  btn.classList.add('loading'); btn.disabled = true;
+  ['aErr','aWarn','aOk'].forEach(id => { const e = document.getElementById(id); e.classList.remove('show'); e.innerHTML=''; });
+  setTimeout(() => {
+    try { _procesar(); }
+    catch(err) { alerta('aErr','❌ Error al procesar',[err.message]); }
+    btn.classList.remove('loading'); btn.disabled = false;
+  }, 50);
+}
+
+// ─── Tipos válidos (scope global) ────────────────────────────────
+const TIPOS = ['obligatoria', 'complementaria'];
+
+function detectarFormato(wb) {
+  // Formato A: dos hojas (Obli / Compl) con 6 columnas: ref, UA, OUA, Online, Articulo, OBS
+  // Formato B: una hoja con 7 columnas: tipo, ref, C, D, E, F, G
+  const nombres = wb.SheetNames.map(n => n.toLowerCase());
+  const tieneObli  = nombres.some(n => n.startsWith('obli'));
+  const tieneCompl = nombres.some(n => n.startsWith('compl') || n.startsWith('comp'));
+  return (tieneObli && tieneCompl) ? 'dos_hojas' : 'una_hoja';
+}
+
+function leerFormatoDosHojas(wb) {
+  const nombres = wb.SheetNames;
+  const nObli   = nombres.find(n => n.toLowerCase().startsWith('obli'));
+  const nCompl  = nombres.find(n => n.toLowerCase().startsWith('comp'));
+  const registros = [];
+
+  for (const [nombre, tipo] of [[nObli,'obligatoria'],[nCompl,'complementaria']]) {
+    const raw = XLSX.utils.sheet_to_json(wb.Sheets[nombre], { header: 1, defval: null });
+    // fila 0 = encabezados (Referencias, UA, OUA, Online, Articulos, OBS)
+    for (const f of raw.slice(1)) {
+      const refRaw = f[0] != null ? String(f[0]) : null;
+      if (!refRaw || !refRaw.trim()) continue;
+      const ref = refRaw.replace(/\u00a0/g, ' ').replace(/\s+[Ll]inea\s+\d+\s*$/, '').replace(/\s+/g, ' ').trim();
+      registros.push({
+        tipo,
+        ref,
+        col_c: parseFloat(f[1]) || 0,   // UA
+        col_d: parseFloat(f[2]) || 0,   // OUA
+        col_e: f[3] != null ? String(f[3]).trim() : null,  // Online
+        col_f: f[4] != null ? String(f[4]).trim() : null,  // Articulos
+        col_g: f[5] != null ? String(f[5]).trim() : null,  // OBS
+      });
+    }
+  }
+  return { registros, formato: 'dos_hojas', hojas: [nObli, nCompl] };
+}
+
+function leerFormatoUnaHoja(wb) {
+  const ws  = wb.Sheets[wb.SheetNames[0]];
+  const raw = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+
+  // Auto-detectar inicio: primera fila con "obligatoria" o "complementaria" en col 0
+  // Normalizar tipo: tolera typos mientras empiece con "oblig" o "complem"
+  function normalizarTipo(v) {
+    if (!v) return null;
+    const s = String(v).trim().toLowerCase();
+    if (s.startsWith('oblig'))   return 'obligatoria';
+    if (s.startsWith('complem')) return 'complementaria';
+    return null;
+  }
+  const inicio = raw.findIndex(f => f[0] != null && normalizarTipo(f[0]) !== null);
+  if (inicio === -1) throw new Error(
+    'No se encontró "Obligatoria" ni "Complementaria" en la columna A. Verificar el formato de la planilla.'
+  );
+
+  const filas = raw.slice(inicio);
+  let tipo = null;
+  const registros = [];
+  for (const f of filas) {
+    const t = f[0] != null ? normalizarTipo(f[0]) : null;
+    if (t) tipo = t;
+    const refRaw = f[1] != null ? String(f[1]) : null;
+    if (!refRaw || !refRaw.trim()) continue;
+    // Normalizar: reemplazar   y espacios múltiples, limpiar extremos
+    const ref = refRaw.replace(/\u00a0/g, ' ').replace(/\s+[Ll]inea\s+\d+\s*$/, '').replace(/\s+/g, ' ').trim();
+    registros.push({
+      tipo:  tipo || 'sin tipo',
+      _tipoOriginal: f[0] != null ? String(f[0]).trim() : null,
+      ref,
+      col_c: parseFloat(f[2]) || 0,
+      col_d: parseFloat(f[3]) || 0,
+      col_e: f[4] != null ? String(f[4]).trim() : null,
+      col_f: f[5] != null ? String(f[5]).trim() : null,
+      col_g: f[6] != null ? String(f[6]).trim() : null,
+    });
+  }
+  return { registros, formato: 'una_hoja', hojas: [wb.SheetNames[0]] };
+}
+
+function _procesar() {
+  // Usar registros auto-corregidos si existen, si no leer desde el archivo
+  let registros, formato, hojas;
+  if (S._registrosLimpios) {
+    registros = S._registrosLimpios;
+    const _fmt = detectarFormato(S.planilla);
+    const _p = _fmt === 'dos_hojas' ? leerFormatoDosHojas(S.planilla) : leerFormatoUnaHoja(S.planilla);
+    formato = _p.formato; hojas = _p.hojas;
+  } else {
+    const _fmt = detectarFormato(S.planilla);
+    const _p = _fmt === 'dos_hojas' ? leerFormatoDosHojas(S.planilla) : leerFormatoUnaHoja(S.planilla);
+    registros = _p.registros; formato = _p.formato; hojas = _p.hojas;
+  }
+
+  S.formatoDetectado = formato;
+  S.hojasDetectadas  = hojas;
+
+  // ── Eliminar duplicados según preferencia del usuario ─────────
+  const hacerDedup = document.getElementById('dedupCheck').checked;
+  const seen         = new Set();
+  const seenNorm     = new Map(); // normalizado → ref original
+  const uniqExactIdx = new Map(); // ref exacta → índice en uniq
+  const uniqNormIdx  = new Map(); // normalizado → índice en uniq
+  const dups  = [];
+  const uniq  = [];
+
+  // Smart dedup: normalizar ref antes de comparar (quita puntuación y reordena)
+  function refNorm(texto) {
+    return texto.toLowerCase()
+      .replace(/[^\wáéíóúñü\s]/g, ' ')
+      .split(/\s+/).filter(w => w.length > 2).sort().join(' ');
+  }
+
+  // Prioridad al conservar: UA (4) > OUA (3) > online URL (2) > obs (1) > sin info (0)
+  function availScore(r) {
+    if (r.col_c > 0) return 4;
+    if (r.col_d > 0) return 3;
+    if (r.col_e)     return 2;
+    if (r.col_g)     return 1;
+    return 0;
+  }
+
+  for (const r of registros) {
+    const norm = refNorm(r.ref);
+    const isExactDup  = hacerDedup && seen.has(r.ref);
+    const isSimilarDup = hacerDedup && !isExactDup && seenNorm.has(norm);
+
+    if (isExactDup || isSimilarDup) {
+      const keptIdx = isExactDup ? uniqExactIdx.get(r.ref) : uniqNormIdx.get(norm);
+      const kept    = uniq[keptIdx];
+      const dupTipo = isExactDup ? 'exacto' : 'similar';
+
+      if (availScore(r) > availScore(kept)) {
+        // La nueva copia tiene mejor disponibilidad → la promovemos como "conservada"
+        // y la anterior pasa a ser el duplicado eliminado
+        dups.push({ ...kept, _dupTipo: dupTipo, _similar: kept.ref });
+        const mergedC = Math.max(r.col_c, kept.col_c);
+        const merged = {
+          ...r,
+          col_c: mergedC,
+          // UA gana: si hay UA, OUA se deja en 0 (son excluyentes)
+          col_d: mergedC > 0 ? 0 : Math.max(r.col_d, kept.col_d),
+          col_e: r.col_e || kept.col_e,
+          col_g: r.col_g || kept.col_g,
+        };
+        uniq[keptIdx] = merged;
+        seen.add(r.ref);
+        uniqExactIdx.set(r.ref, keptIdx);
+        seenNorm.set(norm, r.ref);
+      } else {
+        // Conservar la actual, fusionar datos de disponibilidad de la nueva
+        kept.col_c = Math.max(kept.col_c, r.col_c);
+        // UA gana: si hay UA, OUA se deja en 0 (son excluyentes)
+        kept.col_d = kept.col_c > 0 ? 0 : Math.max(kept.col_d, r.col_d);
+        if (!kept.col_e && r.col_e) kept.col_e = r.col_e;
+        if (!kept.col_g && r.col_g) kept.col_g = r.col_g;
+        dups.push({ ...r, _dupTipo: dupTipo });
+      }
+      continue;
+    }
+
+    const idx = uniq.length;
+    seen.add(r.ref);
+    seenNorm.set(norm, r.ref);
+    uniqExactIdx.set(r.ref, idx);
+    uniqNormIdx.set(norm, idx);
+    uniq.push({ ...r });
+  }
+
+  // Normalización post-dedup: UA gana sobre OUA (red de seguridad)
+  uniq.forEach(r => { if (r.col_c > 0) r.col_d = 0; });
+
+  // ── Validaciones ─────────────────────────────────────────────
+  const warns = [];
+  const fuera = uniq.filter(r => ![0,1].includes(r.col_c) || ![0,1].includes(r.col_d));
+  if (fuera.length) warns.push(`${fuera.length} referencia(s) con valores distintos de 0/1 en col. C o D: ` +
+    fuera.map(r => r.ref.substring(0,55)+'…').join(' · '));
+  const ambas = uniq.filter(r => r.col_e && r.col_f);
+  if (ambas.length) warns.push(`${ambas.length} referencia(s) con col. E y F ambas llenas — verificar clasificación libro/artículo.`);
+
+  // ── Estadísticas ─────────────────────────────────────────────
+  function stats(lst) {
+    const isArt   = r => !!r.col_f;
+    const isBook  = r => !isArt(r);
+    const bOnline = r => isBook(r) && (r.col_e || r.col_g);
+    const ac      = r => acceso(r.col_g);
+    return {
+      total    : lst.length,
+      en_ua    : lst.filter(r => r.col_c > 0).length,
+      en_oua   : lst.filter(r => r.col_d > 0).length,
+      l_online : lst.filter(bOnline).length,
+      l_aa     : lst.filter(r => isBook(r) && ac(r)==='acceso_abierto').length,
+      l_susc   : lst.filter(r => isBook(r) && ac(r)==='suscripcion').length,
+      l_pago   : lst.filter(r => isBook(r) && ac(r)==='pago').length,
+      articulos: lst.filter(isArt).length,
+      a_aa     : lst.filter(r => isArt(r) && ac(r)==='acceso_abierto').length,
+      a_susc   : lst.filter(r => isArt(r) && ac(r)==='suscripcion').length,
+      // 'pago' incluye artículos sin clasificación de acceso (none/otro)
+      a_pago   : lst.filter(r => isArt(r) && !['acceso_abierto','suscripcion'].includes(ac(r))).length,
+    };
+  }
+
+  const obl  = stats(uniq.filter(r => r.tipo === 'obligatoria'));
+  const comp = stats(uniq.filter(r => r.tipo === 'complementaria'));
+  const keys = Object.keys(obl);
+  const tot  = Object.fromEntries(keys.map(k => [k, obl[k] + comp[k]]));
+
+  // ── Idioma ───────────────────────────────────────────────────
+  const nIngles = uniq.filter(r => esIngles(r.ref)).length;
+  const nEsp    = uniq.length - nIngles;
+  const pctEn   = (nIngles / uniq.length * 100).toFixed(1);
+  const pctEs   = (nEsp    / uniq.length * 100).toFixed(1);
+
+  // ── Tabla resumen inferior ───────────────────────────────────
+  const totalLibros  = uniq.filter(r => !r.col_f).length;
+  const totalArts    = uniq.filter(r =>  !!r.col_f).length;
+  const totalRefs    = uniq.length;
+  // librosDisp = físicos (tot.en_ua + tot.en_oua, ya normalizados y sin overlap)
+  //            + online-solo (sin acceso físico, con AA o Suscripción)
+  // Usar tot garantiza coherencia entre lo mostrado en pantalla y lo escrito en Excel
+  const librosOnlineOnly = uniq.filter(r => !r.col_f &&
+    r.col_c === 0 && r.col_d === 0 &&
+    (r.col_e || (r.col_g && ['acceso_abierto','suscripcion'].includes(acceso(r.col_g))))
+  ).length;
+  const librosDisp = tot.en_ua + tot.en_oua + librosOnlineOnly;
+  // Disponibles = solo AA y Suscripción. Pago y sin info = NO disponibles
+  const artsDisp     = uniq.filter(r => !!r.col_f &&
+    ['acceso_abierto','suscripcion'].includes(acceso(r.col_g))).length;
+  const totalDisp    = librosDisp + artsDisp;
+  const librosNDisp  = totalLibros - librosDisp;
+  const artsNDisp    = totalArts   - artsDisp;
+  const totalNDisp   = totalRefs   - totalDisp;
+
+  S.stats = { obl, comp, tot, dups, warns, nIngles, nEsp, pctEn, pctEs,
+              totalLibros, totalArts, totalRefs, librosDisp, artsDisp, totalDisp,
+              librosNDisp, artsNDisp, totalNDisp };
+
+  // ── Escribir en workbook Tabla ───────────────────────────────
+  const wb  = XLSX.read(S.tablaAB, { type: 'array' });
+  const wst = wb.Sheets[wb.SheetNames[0]];
+
+  function sc(ref, val) {
+    if (!wst[ref]) wst[ref] = {};
+    wst[ref].v = val; wst[ref].t = 'n'; wst[ref].w = String(val);
+  }
+
+  const COLS  = ['D','E','F','G','H','I','J','K','L','M','N'];
+  const CLAVES= ['total','en_ua','en_oua','l_online','l_aa','l_susc','l_pago',
+                 'articulos','a_aa','a_susc','a_pago'];
+
+  [obl, comp, tot].forEach((s, i) => {
+    const row = 7 + i;
+    const esTotales = i === 2;
+    CLAVES.forEach((k, j) => {
+      // En fila TOTALES, dejar vacío l_online (col G) y articulos (col K)
+      if (esTotales && (k === 'l_online' || k === 'articulos')) {
+        if (!wst[COLS[j] + row]) wst[COLS[j] + row] = {};
+        wst[COLS[j] + row].v = ''; wst[COLS[j] + row].t = 's'; wst[COLS[j] + row].w = '';
+      } else {
+        sc(COLS[j] + row, s[k]);
+      }
+    });
+  });
+
+  // Tabla resumen inferior
+  sc('D12', totalRefs);  sc('D13', totalDisp);  sc('D14', totalNDisp);
+  sc('I13', totalLibros); sc('J13', totalArts);  sc('K13', totalRefs);
+  sc('I14', librosDisp);  sc('J14', artsDisp);   sc('K14', totalDisp);
+  sc('I15', librosNDisp); sc('J15', artsNDisp);  sc('K15', totalNDisp);
+
+  // Porcentaje de inglés → D17
+  if (!wst['D17']) wst['D17'] = {};
+  wst['D17'].v = `El porcentaje de inglés corresponde al ${pctEn}% (detección automática)`;
+  wst['D17'].t = 's';
+  wst['D17'].w = wst['D17'].v;
+
+  S.wbFinal = wb;
+
+  mostrarResultados();
+  if (warns.length) alerta('aWarn', '⚠ Alertas de calidad de datos', warns);
+  const fmtLabel = S.formatoDetectado === 'dos_hojas'
+    ? `Formato detectado: dos hojas (${S.hojasDetectadas.join(' + ')})`
+    : `Formato detectado: una hoja con columna de tipo`;
+  alerta('aOk', '✓ Procesamiento completado',
+    [`${totalRefs} referencias únicas · ${dups.length} duplicado(s) eliminado(s) · ${pctEn}% en inglés`,
+     fmtLabel]);
+}
+
+// ─── Mostrar resultados ──────────────────────────────────────────
+function mostrarResultados() {
+  const { obl, comp, tot, dups, nIngles, nEsp, pctEn, pctEs,
+          totalLibros, totalArts, totalRefs, librosDisp, artsDisp, totalDisp,
+          librosNDisp, artsNDisp, totalNDisp } = S.stats;
+
+  // KPIs
+  document.getElementById('kTotal').textContent = totalRefs;
+  document.getElementById('kDup').textContent   = `${dups.length} duplicado(s) eliminado(s)`;
+  document.getElementById('kDisp').textContent  = totalDisp;
+  document.getElementById('kNDisp').textContent = `${totalRefs - totalDisp} no disponibles`;
+  document.getElementById('kLib').textContent   = totalLibros;
+  document.getElementById('kLibO').textContent  = `${tot.l_online} online`;
+  document.getElementById('kArt').textContent   = totalArts;
+  document.getElementById('kArtA').textContent  = `${tot.a_aa} acceso abierto`;
+  document.getElementById('kEnPct').textContent = pctEn + '%';
+  document.getElementById('kEnN').textContent   = `${nIngles} refs · ${nEsp} en español`;
+  document.getElementById('resMeta').textContent =
+    `Obligatorias: ${obl.total} · Complementarias: ${comp.total}`;
+
+  // Duplicados
+  const ds = document.getElementById('dupSection');
+  if (dups.length > 0) {
+    const ul = dups.map(d => {
+      const etiqueta = d._dupTipo === 'similar'
+        ? `<span class="dup-badge" style="background:#9333EA">similar</span>`
+        : `<span class="dup-badge">${d.tipo}</span>`;
+      const nota = d._dupTipo === 'similar'
+        ? `<br><small style="color:#9333EA;font-family:'DM Sans',sans-serif">≈ mismo libro, distinto formato de cita</small>`
+        : '';
+      return `<li>${etiqueta}${d.ref.substring(0,120)}${d.ref.length>120?'…':''}${nota}</li>`;
+    }).join('');
+    const nSimilar = dups.filter(d => d._dupTipo === 'similar').length;
+    const nExacto  = dups.length - nSimilar;
+    const resumen  = [nExacto ? `${nExacto} exacto(s)` : '', nSimilar ? `${nSimilar} similar(es) — mismo libro distinto formato` : ''].filter(Boolean).join(' · ');
+    ds.innerHTML = `<div class="dup-card"><h3>⚠ ${dups.length} referencia(s) duplicada(s) eliminada(s)</h3><p style="font-size:.75rem;color:var(--amber);margin-bottom:8px;font-style:italic">${resumen}</p><ul class="dup-list">${ul}</ul></div>`;
+  } else {
+    ds.innerHTML = `<div class="no-dup">✓ No se encontraron referencias duplicadas en la planilla.</div>`;
+  }
+
+  // Barras de idioma
+  document.getElementById('esBar').style.width  = pctEs + '%';
+  document.getElementById('enBar').style.width  = pctEn + '%';
+  document.getElementById('esPct').textContent  = pctEs + '%';
+  document.getElementById('enPct').textContent  = pctEn + '%';
+  document.getElementById('enNote').textContent =
+    `Detección basada en heurística de vocabulario y editoriales. Las traducciones al español de obras originalmente en inglés pueden afectar el porcentaje. Valor orientativo.`;
+
+  // Tabla principal
+  const tbody = document.getElementById('tblBody');
+  tbody.innerHTML = '';
+  [['Obligatorias',obl],['Complementarias',comp],['TOTALES',tot]].forEach(([lbl,s],i) => {
+    const tr = document.createElement('tr');
+    if (i===2) tr.classList.add('tot-row');
+    // Fila TOTALES: blancos en lib_online y articulos, solo muestra desglose
+    // Filas oblig/comp: muestra cantidad en lib_online y articulos, desglose normal
+    const esTotales = i === 2;
+    const vals = [
+      lbl,
+      s.total,
+      s.en_ua,
+      s.en_oua,
+      esTotales ? '—' : s.l_online,   // Lib. Online: solo en oblig/comp
+      s.l_aa,
+      s.l_susc,
+      s.l_pago,
+      esTotales ? '—' : s.articulos,  // Artículos: solo en oblig/comp
+      s.a_aa,
+      s.a_susc,
+      s.a_pago,
+    ];
+    vals.forEach((v,j) => {
+      const td = document.createElement('td');
+      td.textContent = v;
+      if (j>0 && v===0)   td.classList.add('zero');
+      if (j>0 && v==='—') { td.style.color='#C0C8DB'; td.style.fontWeight='400'; }
+      if (j>0 && v>0 && esTotales) td.classList.add('hi');
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+
+  // Tabla pequeña: solicitados / disponibles / no disponibles
+  const sb = document.getElementById('sumBody');
+  sb.innerHTML = '';
+  [
+    ['Títulos solicitados',     totalLibros,  totalArts,  totalRefs],
+    ['Títulos disponibles',     librosDisp,   artsDisp,   totalDisp],
+    ['Títulos no disponibles',  librosNDisp,  artsNDisp,  totalNDisp],
+  ].forEach(([lbl,lib,art,ttl],i) => {
+    const tr = document.createElement('tr');
+    if (i===2) tr.classList.add('tot-row');
+    [lbl,lib,art,ttl].forEach((v,j) => {
+      const td = document.createElement('td');
+      td.textContent = v;
+      if (j>0 && v===0) td.classList.add('zero');
+      tr.appendChild(td);
+    });
+    sb.appendChild(tr);
+  });
+
+  // Tabla de acceso
+  const ab2 = document.getElementById('accesoBody');
+  ab2.innerHTML = '';
+  const rows_acc = [
+    ['Acceso abierto',   tot.l_aa,   tot.a_aa,   tot.l_aa+tot.a_aa],
+    ['Suscripción PUCV', tot.l_susc, tot.a_susc, tot.l_susc+tot.a_susc],
+    ['Pago',             tot.l_pago, tot.a_pago, tot.l_pago+tot.a_pago],
+    ['TOTAL online',     tot.l_online,tot.articulos,tot.l_online+tot.articulos],
+  ];
+  rows_acc.forEach(([lbl,lib,art,ttl],i) => {
+    const tr = document.createElement('tr');
+    if (i===3) tr.classList.add('tot-row');
+    [lbl,lib,art,ttl].forEach((v,j) => {
+      const td = document.createElement('td');
+      td.textContent = v;
+      if (j>0 && v===0) td.classList.add('zero');
+      if (j>0 && v>0 && i===3) td.classList.add('hi');
+      tr.appendChild(td);
+    });
+    ab2.appendChild(tr);
+  });
+
+  document.getElementById('results').classList.add('show');
+  setTimeout(() => document.getElementById('results').scrollIntoView({ behavior:'smooth', block:'start' }), 100);
+}
+
+// ─── Alertas ─────────────────────────────────────────────────────
+function alerta(id, titulo, items) {
+  const el = document.getElementById(id);
+  el.innerHTML = `<strong>${titulo}</strong>${
+    items.length > 1
+      ? '<ul>' + items.map(i => `<li>${i}</li>`).join('') + '</ul>'
+      : items[0] || ''
+  }`;
+  el.classList.add('show');
+}
+
+// ─── Revisión de calidad ────────────────────────────────────────
+// Caracteres invisibles a detectar
+const INVIS = [
+  { re: / /g,            nombre: 'espacio no separable (\u00a0)',        fix: ' '  },
+  { re: /​/g,            nombre: 'espacio de anchura cero (\u200b)',     fix: ''   },
+  { re: /‌/g,            nombre: 'no-joiner (\u200c)',                   fix: ''   },
+  { re: /‍/g,            nombre: 'joiner (\u200d)',                      fix: ''   },
+  { re: /’/g,            nombre: 'apóstrofe curvo (\u2019)',             fix: "'"  },
+  { re: /“/g,            nombre: 'comilla izq. curva (\u201c)',          fix: '"'  },
+  { re: /”/g,            nombre: 'comilla der. curva (\u201d)',          fix: '"'  },
+  { re: /	/g,                nombre: 'tabulador',                             fix: ' '  },
+  { re: /\s+[Ll]inea\s+\d+\s*$/g, nombre: 'código "Linea XX" al final',       fix: ''   },
+  { re: /  +/g,               nombre: 'espacios múltiples consecutivos',       fix: ' '  },
+];
+
+function limpiarTexto(t) {
+  let s = String(t);
+  for (const inv of INVIS) s = s.replace(inv.re, inv.fix);
+  return s.trim();
+}
+
+let _registrosBrutos = []; // guardados antes de limpiar
+
+function revisarPlanilla(registros) {
+  _registrosBrutos = registros;
+  const problemas = { invisibles: [], espacios: [], nearDups: [], tiposTypo: [] };
+
+  // 1. Detectar caracteres invisibles y espacios múltiples
+  const invMap = {};
+  INVIS.slice(0, -1).forEach(inv => { // excluir "espacios múltiples" del loop individual
+    registros.forEach((r, i) => {
+      if (inv.re.test(r.ref)) {
+        inv.re.lastIndex = 0;
+        if (!invMap[i]) invMap[i] = { r, tipos: new Set() };
+        invMap[i].tipos.add(inv.nombre);
+      }
+      inv.re.lastIndex = 0;
+    });
+  });
+  // Espacios múltiples
+  registros.forEach((r, i) => {
+    if (/  +/.test(r.ref)) {
+      if (!invMap[i]) invMap[i] = { r, tipos: new Set() };
+      invMap[i].tipos.add('espacios múltiples consecutivos');
+    }
+  });
+  problemas.invisibles = Object.values(invMap);
+
+  // 2. Near-duplicados: similitud por palabras clave (bag-of-words)
+  function palabrasClave(texto) {
+    return new Set(
+      texto.replace(/[^\wáéíóúñü\s]/gi,' ')
+           .toLowerCase().split(/\s+/)
+           .filter(w => w.length > 3)
+    );
+  }
+  function similitudBow(a, b) {
+    const pa = palabrasClave(a), pb = palabrasClave(b);
+    if (!pa.size || !pb.size) return 0;
+    const intersect = [...pa].filter(w => pb.has(w)).length;
+    return intersect / Math.max(pa.size, pb.size);
+  }
+  const refsList = registros.map(r => r.ref);
+  const reportados = new Set();
+  for (let i = 0; i < registros.length; i++) {
+    for (let j = i + 1; j < registros.length; j++) {
+      const key = i + '-' + j;
+      if (reportados.has(key)) continue;
+      const sim = similitudBow(refsList[i], refsList[j]);
+      // Umbral 0.75: muy similares pero no idénticos
+      if (sim >= 0.75 && limpiarTexto(refsList[i]) !== limpiarTexto(refsList[j])) {
+        problemas.nearDups.push({ a: registros[i], b: registros[j], sim: (sim*100).toFixed(0)+'%' });
+        reportados.add(key);
+      }
+    }
+  }
+
+  // 3. Detectar typos en la columna tipo (col_a original antes del forward-fill)
+  registros.forEach(r => {
+    if (r._tipoOriginal) {
+      const s = String(r._tipoOriginal).trim().toLowerCase();
+      if (s && !TIPOS.includes(s) && (s.startsWith('oblig') || s.startsWith('complem'))) {
+        problemas.tiposTypo.push({ tipo: r._tipoOriginal, ref: r.ref });
+      }
+    }
+  });
+  return problemas;
+}
+
+function mostrarRevision(problemas) {
+  const card = document.getElementById('revCard');
+  const body = document.getElementById('revBody');
+  const badge = document.getElementById('revBadge');
+  const total = problemas.invisibles.length + problemas.nearDups.length;
+  card.style.display = 'block';
+
+  const totalConTypo = total + (problemas.tiposTypo ? problemas.tiposTypo.length : 0);
+  if (totalConTypo === 0) {
+    badge.textContent = '✓ Sin problemas detectados';
+    badge.className = 'rev-badge ok';
+    body.innerHTML = '<div class="rev-ok-msg">✓ No se detectaron caracteres invisibles, espacios problemáticos ni títulos similares. La planilla está lista para procesar.</div>';
+    document.getElementById('revActions').style.display = 'none';
+    return false; // sin problemas
+  }
+
+  badge.textContent = `${total + (problemas.tiposTypo?.length||0)} problema(s) encontrado(s)`;
+  badge.className = 'rev-badge warn';
+
+  let html = '<div class="rev-body-inner">';
+
+  if (problemas.tiposTypo && problemas.tiposTypo.length > 0) {
+    html += `<div class="rev-grupo"><h4>⚠ Typos en columna Tipo (Obligatoria/Complementaria) <span class="cnt">${problemas.tiposTypo.length}</span></h4>`;
+    problemas.tiposTypo.forEach(({ tipo, ref }) => {
+      html += `<div class="rev-item"><span class="rev-tipo">TYPO</span><strong style="color:var(--red)">"${tipo}"</strong> — corregido automáticamente
+        <br><small style="font-family:'DM Sans',sans-serif;color:var(--muted)">→ ${ref.substring(0,80)}</small></div>`;
+    });
+    html += '<small style="font-family:DM Sans,sans-serif;color:var(--muted);padding:4px 0;display:block">El script corrige estos valores automáticamente usando la raíz de la palabra.</small></div>';
+  }
+
+  if (problemas.invisibles.length > 0) {
+    html += `<div class="rev-grupo"><h4>⚠ Caracteres invisibles o espacios problemáticos <span class="cnt">${problemas.invisibles.length}</span></h4>`;
+    problemas.invisibles.forEach(({ r, tipos }) => {
+      const marcado = r.ref.substring(0, 100).replace(/[ ​‌‍	]|  +/g,
+        m => `<span class="rev-mark" title="carácter invisible">${m === ' ' ? '·' : m.length > 1 ? '··' : '▪'}</span>`);
+      html += `<div class="rev-item"><span class="rev-tipo">${r.tipo}</span>${marcado}${r.ref.length > 100 ? '…' : ''}
+        <br><small style="color:var(--amber);font-family:'DM Sans',sans-serif">Problema: ${[...tipos].join(', ')}</small></div>`;
+    });
+    html += '</div>';
+  }
+
+  if (problemas.nearDups.length > 0) {
+    html += `<div class="rev-grupo"><h4>⚠ Títulos muy similares (posibles duplicados no exactos) <span class="cnt">${problemas.nearDups.length}</span></h4>`;
+    problemas.nearDups.forEach(({ a, b, sim }) => {
+      html += `<div class="rev-item">
+        <span class="rev-tipo">${a.tipo}</span>${a.ref.substring(0,90)}${a.ref.length>90?'…':''}
+        <br><span style="color:var(--muted);font-family:'DM Sans',sans-serif;font-size:.68rem">vs. (similitud ${sim||'alta'})</span>
+        <br><span class="rev-tipo">${b.tipo}</span>${b.ref.substring(0,90)}${b.ref.length>90?'…':''}
+      </div>`;
+    });
+    html += '</div>';
+  }
+
+  html += '</div>';
+  body.innerHTML = html;
+  document.getElementById('revActions').style.display = 'flex';
+  document.getElementById('revActions').className = 'rev-actions';
+  return true; // hay problemas
+}
+
+function autocorregir() {
+  // Limpiar todos los registros
+  const corregidos = _registrosBrutos.map(r => ({ ...r, ref: limpiarTexto(r.ref) }));
+  _registrosBrutos = corregidos;
+  // Re-revisar
+  const nuevos = revisarPlanilla(corregidos);
+  mostrarRevision(nuevos);
+  // Actualizar badge con OK
+  const badge = document.getElementById('revBadge');
+  badge.textContent = '✓ Corregido automáticamente';
+  badge.className = 'rev-badge ok';
+  document.getElementById('revBody').innerHTML =
+    '<div class="rev-ok-msg">✓ Caracteres invisibles y espacios problemáticos corregidos. Puedes procesar la planilla.</div>';
+  document.getElementById('revActions').style.display = 'none';
+  // Guardar registros limpios para que _procesar los use
+  S._registrosLimpios = corregidos;
+}
+
+function saltarRevision() {
+  document.getElementById('revCard').style.display = 'none';
+}
+
+// ─── Toggle dedup ────────────────────────────────────────────────
+function toggleDedup() {
+  const on = document.getElementById('dedupCheck').checked;
+  document.getElementById('dedupLbl').textContent  = on
+    ? 'Eliminar referencias duplicadas'
+    : 'Conservar todas las referencias (sin eliminar duplicados)';
+  document.getElementById('dedupDesc').textContent = on
+    ? 'Si el mismo título aparece más de una vez, se conserva solo la primera aparición'
+    : 'Cada referencia se cuenta individualmente aunque aparezca en varias asignaturas';
+}
+
+// ─── Descargar ───────────────────────────────────────────────────
+function descargar() {
+  if (!S.wbFinal) return;
+  const ts = new Date().toISOString().slice(0,10);
+  XLSX.writeFile(S.wbFinal, `Tabla_MBA_${ts}.xlsx`);
+}
+</script>
+</body>
+</html>
