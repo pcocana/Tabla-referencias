@@ -652,7 +652,7 @@ function _procesar() {
   const uniqExactIdx = new Map(); // ref exacta → índice en uniq
   const uniqNormIdx  = new Map(); // normalizado → índice en uniq
   const dups  = [];
-  const uniq  = [];
+  let uniq  = [];
 
   // Smart dedup: normalizar ref antes de comparar (quita puntuación y reordena)
   function refNorm(texto) {
@@ -720,6 +720,52 @@ function _procesar() {
   // Normalización post-dedup: UA gana sobre OUA (red de seguridad)
   uniq.forEach(r => { if (r.col_c > 0) r.col_d = 0; });
 
+  // ── Segundo pase: Jaccard para near-duplicados que refNorm no captura ──────
+  // (ej: nombre completo vs iniciales → distinta clave refNorm pero mismo libro)
+  if (hacerDedup && uniq.length > 1) {
+    function palabrasClaveDedup(texto) {
+      return new Set(
+        texto.replace(/[^\wáéíóúñü\s]/gi, ' ')
+             .toLowerCase().split(/\s+/)
+             .filter(w => w.length > 3)
+      );
+    }
+    function jaccardDedup(a, b) {
+      const pa = palabrasClaveDedup(a), pb = palabrasClaveDedup(b);
+      if (!pa.size || !pb.size) return 0;
+      const intersect = [...pa].filter(w => pb.has(w)).length;
+      return intersect / Math.max(pa.size, pb.size);
+    }
+    const eliminados = new Set();
+    for (let i = 0; i < uniq.length; i++) {
+      if (eliminados.has(i)) continue;
+      for (let j = i + 1; j < uniq.length; j++) {
+        if (eliminados.has(j)) continue;
+        const sim = jaccardDedup(uniq[i].ref, uniq[j].ref);
+        if (sim >= 0.75) {
+          // Conservar el de mayor disponibilidad; si empate, conservar el primero (i)
+          const keepI = availScore(uniq[i]) >= availScore(uniq[j]);
+          const keepIdx = keepI ? i : j;
+          const dropIdx = keepI ? j : i;
+          // Fusionar datos de disponibilidad
+          const kept = uniq[keepIdx];
+          const drop = uniq[dropIdx];
+          kept.col_c = Math.max(kept.col_c, drop.col_c);
+          kept.col_d = kept.col_c > 0 ? 0 : Math.max(kept.col_d, drop.col_d);
+          if (!kept.col_e && drop.col_e) kept.col_e = drop.col_e;
+          if (!kept.col_g && drop.col_g) kept.col_g = drop.col_g;
+          dups.push({ ...drop, _dupTipo: 'similar' });
+          eliminados.add(dropIdx);
+        }
+      }
+    }
+    if (eliminados.size > 0) {
+      uniq = uniq.filter((_, i) => !eliminados.has(i));
+      // Re-aplicar normalización UA/OUA tras segundo pase
+      uniq.forEach(r => { if (r.col_c > 0) r.col_d = 0; });
+    }
+  }
+
   // Guardar uniq para exportar planilla limpia
   S._uniq = uniq;
 
@@ -730,6 +776,10 @@ function _procesar() {
     fuera.map(r => r.ref.substring(0,55)+'…').join(' · '));
   const ambas = uniq.filter(r => r.col_e && r.col_f);
   if (ambas.length) warns.push(`${ambas.length} referencia(s) con col. E y F ambas llenas — verificar clasificación libro/artículo.`);
+  // Libros con URL (col E) pero sin clasificación de acceso en col G → no se cuentan como disponibles
+  const sinClasif = uniq.filter(r => !r.col_f && r.col_e && !['acceso_abierto','suscripcion'].includes(acceso(r.col_g)));
+  if (sinClasif.length) warns.push(`${sinClasif.length} libro(s) con URL en col. E pero sin clasificación de acceso en col. G (no contabilizados como disponibles): ` +
+    sinClasif.map(r => r.ref.substring(0,55)+'…').join(' · '));
 
   // ── Estadísticas ─────────────────────────────────────────────
   function stats(lst) {
@@ -773,7 +823,7 @@ function _procesar() {
   // Usar tot garantiza coherencia entre lo mostrado en pantalla y lo escrito en Excel
   const librosOnlineOnly = uniq.filter(r => !r.col_f &&
     r.col_c === 0 && r.col_d === 0 &&
-    (r.col_e || (r.col_g && ['acceso_abierto','suscripcion'].includes(acceso(r.col_g))))
+    ['acceso_abierto','suscripcion'].includes(acceso(r.col_g))
   ).length;
   const librosDisp = tot.en_ua + tot.en_oua + librosOnlineOnly;
   // Disponibles = solo AA y Suscripción. Pago y sin info = NO disponibles
